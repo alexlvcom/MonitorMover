@@ -2,6 +2,12 @@
 
 All notable changes to Monitor Mover are documented in this file.
 
+## 1.3.6 - 2026-12-04
+
+### Main changes
+
+- Updating no longer turns Start with Windows back on after you removed it. Setup now selects its Start with Windows option only when the startup shortcut exists.
+
 ## 1.3.5 - 2026-11-19
 
 ### Main changes
