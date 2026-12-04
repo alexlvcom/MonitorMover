@@ -13,7 +13,7 @@
 Download **[MonitorMover-Setup.exe](https://github.com/alexlvcom/MonitorMover/releases/latest/download/MonitorMover-Setup.exe)**
 from the [releases page](https://github.com/alexlvcom/MonitorMover/releases/latest).
 
-The installer installs Monitor Mover into `%LOCALAPPDATA%\Programs\Monitor Mover` without requiring administrator privileges for setup. During upgrades, it gracefully closes any running copy and restarts the application after updating. It also provides optional Start menu, desktop, and startup shortcuts.
+The installer installs Monitor Mover into `%LOCALAPPDATA%\Programs\Monitor Mover` without requiring administrator privileges for setup. During upgrades, it gracefully closes any running copy and restarts the application after updating. It also provides a Start menu shortcut and an optional desktop shortcut. To start Monitor Mover when you sign in, turn on **Start Monitor Mover with Windows** in Settings → General. Because Monitor Mover runs as administrator, this uses a Task Scheduler logon task named "Monitor Mover", which starts it with administrator rights and no prompt; a Run key or Startup shortcut cannot do that. Uninstalling removes the task.
 
 ### Updates
 

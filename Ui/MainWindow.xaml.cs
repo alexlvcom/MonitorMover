@@ -566,7 +566,7 @@ public partial class MainWindow : ThemedWindow
             // Saving never pushes the next check out: run it now if it is already due.
             if (UpdateDue()) _ = CheckForUpdatesAsync(manual: false);
             return null;
-        }, () => CheckForUpdatesAsync(manual: true, reportInPlace: true), InstallAvailableUpdate) { Owner = this };
+        }, () => CheckForUpdatesAsync(manual: true, reportInPlace: true), InstallAvailableUpdate, new StartupManager()) { Owner = this };
         if (initialTab != null) window.SelectTab(initialTab);
         window.ShowDialog();
     }

@@ -36,6 +36,7 @@ and run it.
 - Closes the running application cleanly during upgrades and automatically restarts it.
 - Automatically checks for updates on a configurable schedule (daily by default, hourly, weekly, monthly, or never).
 - Preserves all your saved profiles and settings during upgrades and uninstallation.
+- To start it when you sign in, turn on **Start Monitor Mover with Windows** in Settings → General. It uses a Task Scheduler logon task, so the administrator app starts without a prompt.
 
 Choose **Update** in the update offer to download and verify the installer. The
 download timeout starts on that click; a timeout shows an error and lets you retry.

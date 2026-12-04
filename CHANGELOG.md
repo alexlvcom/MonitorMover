@@ -2,6 +2,13 @@
 
 All notable changes to Monitor Mover are documented in this file.
 
+## 1.3.7 - 2026-12-04
+
+### Main changes
+
+- Settings has a Start Monitor Mover with Windows switch on the General tab. It starts Monitor Mover at sign-in with administrator rights and no prompt, through a Task Scheduler logon task instead of a Startup-folder shortcut.
+- If an earlier setup added a Startup shortcut, Monitor Mover replaces it with the logon task the next time it starts, so autostart stays on. Setup no longer offers a Start with Windows option, and uninstalling removes the task.
+
 ## 1.3.6 - 2026-12-04
 
 ### Main changes

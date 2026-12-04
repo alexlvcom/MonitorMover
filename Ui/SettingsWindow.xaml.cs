@@ -24,13 +24,15 @@ public partial class SettingsWindow : ThemedWindow
     private readonly Func<AppSettings, string?> _onSave;
     private readonly Func<Task<UpdateStatus>> _onCheckForUpdates;
     private readonly Action _onInstallUpdate;
+    private readonly StartupManager _startup;
+    private readonly bool _startupWasEnabled;
     private bool _saved;
     private bool _loading = true;
 
     /// <param name="updateStatus">The last check's remembered result, so the card never claims "latest" after a failure.</param>
     /// <param name="onInstallUpdate">Opens the Update dialog for the release the last check found.</param>
     public SettingsWindow(AppSettings draft, UpdateStatus updateStatus, Func<AppSettings, string?> onSave,
-        Func<Task<UpdateStatus>> onCheckForUpdates, Action onInstallUpdate)
+        Func<Task<UpdateStatus>> onCheckForUpdates, Action onInstallUpdate, StartupManager startup)
     {
         InitializeComponent();
         _draft = draft;
@@ -38,6 +40,10 @@ public partial class SettingsWindow : ThemedWindow
         _onSave = onSave;
         _onCheckForUpdates = onCheckForUpdates;
         _onInstallUpdate = onInstallUpdate;
+        _startup = startup;
+        // Autostart lives in Task Scheduler, not settings.json: the toggle shows what Windows will do.
+        _startupWasEnabled = startup.IsEnabled;
+        StartWithWindows.IsChecked = _startupWasEnabled;
 
         // The version sits at the right of the title row; clicking it opens Updates.
         Title = $"{AppInfo.DisplayName} Settings";
@@ -86,6 +92,7 @@ public partial class SettingsWindow : ThemedWindow
         var changes = 0;
         if (_draft.UpdateCheckFrequency != UpdateSchedule.Normalize(_original.UpdateCheckFrequency)) changes++;
         if (_draft.Theme != _original.Theme) changes++;
+        if ((StartWithWindows.IsChecked == true) != _startupWasEnabled) changes++;
         DirtyText.Text = changes switch { 0 => "", 1 => "1 unsaved change", _ => $"{changes} unsaved changes" };
     }
 
@@ -100,8 +107,41 @@ public partial class SettingsWindow : ThemedWindow
             return;
         }
 
+        // Applied after the settings file is written, in the same Save.
+        var wantStartup = StartWithWindows.IsChecked == true;
+        if (wantStartup != _startupWasEnabled
+            && _startup.SetEnabled(wantStartup, Environment.ProcessPath ?? "") is { } startupError)
+        {
+            ErrorLog.Write("Could not change Start with Windows.", new InvalidOperationException(startupError));
+            MessageDialog.Show($"Settings were saved, but Start with Windows could not be changed.\n\n{startupError}",
+                MessageKind.Warning, owner: this);
+        }
+
         _saved = true;
         Close();
+    }
+
+    private void StartWithWindows_Changed(object sender, RoutedEventArgs e) => OnEdited();
+
+    /// <summary>Clicking anywhere on the row flips the switch, as on the other AlexLV settings rows.</summary>
+    private void StartWithWindowsRow_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && IsInside(source, StartWithWindows)) return;
+        StartWithWindows.IsChecked = StartWithWindows.IsChecked != true;
+        StartWithWindows.Focus();
+    }
+
+    private static bool IsInside(DependencyObject node, DependencyObject ancestor)
+    {
+        for (DependencyObject? current = node; current is not null;
+             current = current is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                 ? System.Windows.Media.VisualTreeHelper.GetParent(current)
+                 : LogicalTreeHelper.GetParent(current))
+        {
+            if (current == ancestor) return true;
+        }
+
+        return false;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Close();

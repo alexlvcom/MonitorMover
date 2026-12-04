@@ -50,8 +50,27 @@ internal static class Program
             return;
         }
 
+        // Replace an older setup's Startup shortcut with the elevated logon task, and keep the task
+        // pointed at this installed EXE. Off the UI thread: schtasks takes a moment.
+        _ = Task.Run(MigrateStartup);
+
         app.ShutdownMode = ShutdownMode.OnMainWindowClose;
         app.Run(new MainWindow(settings));
+    }
+
+    private static void MigrateStartup()
+    {
+        var exePath = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exePath)) return;
+        try
+        {
+            var done = new StartupManager().MigrateOnStart(exePath, ShortcutRepair.IsInstalled(exePath));
+            if (done != StartupMigration.None) ErrorLog.Write($"Start with Windows: {done} for {exePath}.", null);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            ErrorLog.Write("Could not move Start with Windows to the scheduled task.", ex);
+        }
     }
 
     /// <summary>Returns true if a CLI command was handled (so the GUI should not start).</summary>

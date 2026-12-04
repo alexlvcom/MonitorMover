@@ -30,7 +30,6 @@ RestartApplications=no
 
 [Tasks]
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
-Name: startup; Description: "Start with Windows"; Flags: unchecked
 
 [Files]
 Source: "..\publish\installer\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -49,7 +48,6 @@ Type: files; Name: "{commonstartup}\MonitorMover.lnk"
 [Icons]
 Name: "{autoprograms}\Monitor Mover"; Filename: "{app}\MonitorMover.exe"
 Name: "{autodesktop}\Monitor Mover"; Filename: "{app}\MonitorMover.exe"; Tasks: desktopicon
-Name: "{autostartup}\Monitor Mover"; Filename: "{app}\MonitorMover.exe"; Tasks: startup
 
 [Run]
 Filename: "{app}\MonitorMover.exe"; Flags: nowait shellexec; Check: RestartAfterUpgrade
@@ -58,76 +56,6 @@ Filename: "{app}\MonitorMover.exe"; Description: "Start Monitor Mover"; Flags: n
 [Code]
 var
   WasRunning: Boolean;
-  AutostartWasOn: Boolean;
-  TasksPageShown: Boolean;
-
-function StartupShortcutExists: Boolean;
-begin
-  Result := FileExists(ExpandConstant('{userstartup}\Monitor Mover.lnk'))
-    or FileExists(ExpandConstant('{commonstartup}\Monitor Mover.lnk'));
-end;
-
-procedure InitializeWizard;
-begin
-  AutostartWasOn := StartupShortcutExists;
-end;
-
-function TasksOnCommandLine: Boolean; forward;
-
-{ The startup task mirrors whether the shortcut exists now, not the selection remembered from
-  the last install: a shortcut the user removed must stay removed after an upgrade. Silent
-  setup passes through this page too; an explicit /TASKS or /MERGETASKS wins. }
-procedure CurPageChanged(CurPageID: Integer);
-begin
-  if (CurPageID = wpSelectTasks) and not TasksPageShown then
-  begin
-    TasksPageShown := True;
-    if TasksOnCommandLine then
-      Exit;
-    if AutostartWasOn then
-      WizardSelectTasks('startup')
-    else
-      WizardSelectTasks('!startup');
-  end;
-end;
-
-function TasksOnCommandLine: Boolean;
-var
-  I: Integer;
-  Param: String;
-begin
-  Result := False;
-  for I := 1 to ParamCount do
-  begin
-    Param := Uppercase(ParamStr(I));
-    if (Pos('/TASKS=', Param) = 1) or (Pos('/MERGETASKS=', Param) = 1) then
-    begin
-      Result := True;
-      Exit;
-    end;
-  end;
-end;
-
-{ [Icons] only creates the shortcut; an unselected startup task has to remove it here. }
-procedure CurStepChanged(CurStep: TSetupStep);
-var
-  Wanted: Boolean;
-begin
-  if CurStep <> ssPostInstall then
-    Exit;
-
-  if TasksPageShown or TasksOnCommandLine then
-    Wanted := WizardIsTaskSelected('startup')
-  else
-    Wanted := AutostartWasOn;
-
-  Log(Format('Autostart was on: %d; tasks page shown: %d; wanted: %d.', [Ord(AutostartWasOn), Ord(TasksPageShown), Ord(Wanted)]));
-  if not Wanted then
-  begin
-    DeleteFile(ExpandConstant('{userstartup}\Monitor Mover.lnk'));
-    DeleteFile(ExpandConstant('{commonstartup}\Monitor Mover.lnk'));
-  end;
-end;
 
 function RestartAfterUpgrade: Boolean;
 begin
@@ -172,6 +100,33 @@ begin
     Result := 'Monitor Mover is running. Please close it before running setup.';
 end;
 
+{ Start with Windows is the app's elevated Task Scheduler logon task (see StartupManager.cs);
+  setup is unelevated and cannot create it, so it has no startup task of its own. Uninstall
+  removes the task and any Startup shortcut an older setup made. }
+procedure RemoveAutostart;
+var
+  ResultCode: Integer;
+begin
+  DeleteFile(ExpandConstant('{userstartup}\Monitor Mover.lnk'));
+  DeleteFile(ExpandConstant('{userstartup}\MonitorMover.lnk'));
+  DeleteFile(ExpandConstant('{commonstartup}\Monitor Mover.lnk'));
+  DeleteFile(ExpandConstant('{commonstartup}\MonitorMover.lnk'));
+
+  if not Exec(ExpandConstant('{sys}\schtasks.exe'), '/Query /TN "Monitor Mover"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+     or (ResultCode <> 0) then
+    Exit; { no task }
+
+  if Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "Monitor Mover" /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+     and (ResultCode = 0) then
+    Exit;
+
+  { The task was created elevated; deleting it needs one administrator prompt. }
+  Log('Deleting the Monitor Mover logon task needs administrator rights.');
+  if not ShellExec('runas', ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "Monitor Mover" /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode)
+     or (ResultCode <> 0) then
+    Log('Could not delete the Monitor Mover logon task.');
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usAppMutexCheck then
@@ -179,4 +134,7 @@ begin
     if not StopApplication then
       RaiseException('Monitor Mover is running. Please close it before uninstalling.');
   end;
+
+  if CurUninstallStep = usPostUninstall then
+    RemoveAutostart;
 end;
