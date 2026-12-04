@@ -30,7 +30,7 @@
 - The installed EXE is `%LOCALAPPDATA%\Programs\Monitor Mover\MonitorMover.exe`. For the local Windows account this is `C:\Users\Standfest\AppData\Local\Programs\Monitor Mover\MonitorMover.exe`.
 - Deploy through the installer. Stop the running app first, run setup, and restart the installed EXE. Do not deploy to or restart the old source-tree `bin` copy.
 - Setup and uninstall close the app through `WM_CLOSE` on `MonitorMoverListener`, then wait for the `MonitorMover.Singleton` mutex to be released. Keep this wired to the same clean exit as the file menu. Setup uses `PrepareToInstall` and restarts a previously running app after upgrade. Do not add an `AppMutex` directive that prompts before automatic shutdown.
-- Preserve existing startup shortcuts by selecting the installer's `startup` task ("Start with Windows") when one already exists. Shortcuts must target the installed EXE.
+- The installer's `startup` task ("Start with Windows") mirrors whether the Startup-folder shortcut exists now, not the task selection Inno Setup remembers: setup preselects it from the shortcut, an explicit `/TASKS` or `/MERGETASKS` wins, and an unselected task removes the shortcut. A shortcut the user removed stays removed after an upgrade. Shortcuts must target the installed EXE.
 - Keep user profiles and settings in `%APPDATA%\MonitorMover`; upgrades and uninstall must preserve them.
 - Diagnostics must show the actual running EXE path from `Environment.ProcessPath`, not a hard-coded installation path.
 
