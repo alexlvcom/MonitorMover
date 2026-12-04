@@ -39,6 +39,20 @@
               </DockPanel>
             </Border>
           </Border>
+          <TextBlock Text="STARTUP" Style="{StaticResource SectionHeader}"/>
+          <Border Style="{StaticResource Card}">
+            <Border Style="{StaticResource FirstCardRow}" Background="Transparent" MouseLeftButtonUp="StartWithWindowsRow_Click">
+              <DockPanel>
+                <CheckBox x:Name="StartWithWindows" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}" VerticalAlignment="Center"
+                          AutomationProperties.Name="Start Monitor Mover with Windows" Checked="StartWithWindows_Changed" Unchecked="StartWithWindows_Changed"/>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                  <TextBlock Text="Start Monitor Mover with Windows"/>
+                  <TextBlock Text="Opens Monitor Mover when you sign in, with administrator rights and no prompt, through a Task Scheduler logon task."
+                             Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </Border>
         </StackPanel>
       </TabItem>
 
