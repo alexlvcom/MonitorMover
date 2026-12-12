@@ -41,6 +41,7 @@ public partial class MainWindow : ThemedWindow
     public MainWindow(AppSettings settings)
     {
         InitializeComponent();
+        TextBoxHint.Attach(FilterBox, FilterPlaceholder);
         _settings = settings;
         Title = AppInfo.MainWindowTitle;
         // The version sits at the right of the title row; clicking it opens Settings on Updates.
@@ -252,7 +253,6 @@ public partial class MainWindow : ThemedWindow
 
     private void FilterBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        FilterPlaceholder.Visibility = FilterBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         PopulateWindows();
     }
 

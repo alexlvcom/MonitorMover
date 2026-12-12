@@ -2,6 +2,13 @@
 
 All notable changes to Monitor Mover are documented in this file.
 
+## 1.3.8 - 2026-12-12
+
+### Main changes
+
+- Use subtle background feedback for buttons and dropdowns. Text fields keep a stable background.
+- Align the window filter hint with the caret.
+
 ## 1.3.7 - 2026-12-04
 
 ### Main changes

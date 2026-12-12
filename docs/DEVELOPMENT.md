@@ -31,7 +31,7 @@ Ui/ProfileEditorWindow.xaml profile editor and the colour-coded change compariso
 Ui/UpdateWindow.xaml      Update / Later offer with download progress and Try again
 Ui/PromptWindow.xaml      profile name prompt; LogWindow (apply result) and HistoryWindow (change history)
 Ui/AppStyles.xaml         menu bar, submenu and data grid styles the shared kit does not cover yet
-AlexLV.WindowsUi/         shared theme kit (identical copy of C:\projects\AlexLV.WindowsUi; do not edit here)
+AlexLV.WindowsUi/         shared theme kit (identical copy of private utils repository’s windows/AlexLV.WindowsUi; do not edit here)
 ShutdownListenerWindow.cs hidden window handling WM_CLOSE for graceful installer shutdown
 UpdateService.cs          GitHub release discovery, download, and SHA-256 verification
 UpdateSchedule.cs         update interval calculations (hourly, daily, weekly, monthly, never)
@@ -59,3 +59,7 @@ Always use exact `N.N.N` release versions. Do not use wildcards, auto-incrementi
 ## Naming
 
 The spaced name **Monitor Mover** is what the user reads: window titles, the About box, dialog captions, `<Product>`, and the README. The one-word `MonitorMover` is reserved for identifiers: the assembly, executable, namespace, mutex (`MonitorMover.Singleton`), shutdown listener (`MonitorMoverListener`), and the `%APPDATA%\MonitorMover` folder.
+
+## Windows Control Interaction Feedback
+
+- Apply **Control Interaction Feedback** in the [Windows application standards](https://alexlv.com/docs/windows-apps-common-standards.md). The tracked kit and scaffold are in the private utils repository at `windows/AlexLV.WindowsUi`. Use Astro Culler as the approved interaction reference and run the kit's regression check before synchronization.

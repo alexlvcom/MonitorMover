@@ -160,7 +160,7 @@
           <TextBlock Text="&#xE721;" FontFamily="{DynamicResource IconFont}" FontSize="13" Foreground="{DynamicResource Muted}"
                      Margin="11,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False"/>
           <TextBlock x:Name="FilterPlaceholder" Text="Filter apps: type part of a window or app name…" Style="{StaticResource MutedText}"
-                     FontSize="13" Margin="31,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                     FontSize="13" VerticalAlignment="Center" IsHitTestVisible="False"
                      TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
         </Grid>
       </DockPanel>
