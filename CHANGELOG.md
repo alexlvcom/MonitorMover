@@ -2,6 +2,12 @@
 
 All notable changes to Monitor Mover are documented in this file.
 
+## 1.3.9 - 2026-12-13
+
+### Main changes
+
+- Confirmation dialogs highlight the button that Enter activates. Escape cancels.
+
 ## 1.3.8 - 2026-12-12
 
 ### Main changes

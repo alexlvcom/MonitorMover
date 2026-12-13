@@ -510,7 +510,7 @@ public partial class MainWindow : ThemedWindow
         var profile = SelectedProfile();
         if (profile == null) { SetStatus("Select a profile first."); return; }
         if (MessageDialog.Show($"Delete profile \"{profile.Name}\"?", MessageKind.Warning, MessageButtons.YesNo,
-                owner: this, defaultIsNegative: true, title: "Confirm") != MessageResult.Yes) return;
+                owner: this, title: "Confirm") != MessageResult.Yes) return;
 
         _store.Remove(profile.Name);
         PopulateProfiles();
