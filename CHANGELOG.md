@@ -6,6 +6,7 @@ All notable changes to Monitor Mover are documented in this file.
 
 ### Main changes
 
+- Profiles now tell apart different apps that share one file name, such as Tunella and Tunella Workbench (both `Tunella.exe`, in different folders). Each keeps its own monitor, position and state. Re-capture or add them to a profile once to record their folders; existing profiles keep working by file name.
 - Confirmation dialogs highlight the button that Enter activates. Escape cancels.
 
 ## 1.3.8 - 2026-12-12

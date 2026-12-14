@@ -447,9 +447,8 @@ public partial class MainWindow : ThemedWindow
         // existing rule for that .exe. Rules narrowed by title are left in place.
         foreach (var rule in captured.Rules)
         {
-            profile.Rules.RemoveAll(r =>
-                r.ProcessName.Equals(rule.ProcessName, StringComparison.OrdinalIgnoreCase) &&
-                string.IsNullOrEmpty(r.TitleContains));
+            int at = ProfileStore.FindGeneralRule(profile.Rules, rule);
+            if (at >= 0) profile.Rules.RemoveAt(at);
             profile.Rules.Add(rule);
         }
         if (string.IsNullOrEmpty(profile.MonitorSignature)) profile.MonitorSignature = captured.MonitorSignature;

@@ -16,6 +16,14 @@ public sealed class AppRule
 {
     public string ProcessName { get; set; } = "";
 
+    /// <summary>
+    /// Full path of the executable. Two different apps can share one file name (Tunella
+    /// and Tunella Workbench are both <c>Tunella.exe</c>, installed in different folders),
+    /// so the path tells them apart. Null in profiles saved by earlier versions, which
+    /// match on the file name alone.
+    /// </summary>
+    public string? ProcessPath { get; set; }
+
     /// <summary>Optional: window title must contain this (case-insensitive) to match.</summary>
     public string? TitleContains { get; set; }
 
@@ -54,11 +62,25 @@ public sealed class AppRule
     {
         if (!string.Equals(w.ProcessName, ProcessName, StringComparison.OrdinalIgnoreCase))
             return false;
+        // A rule that knows its path only claims windows of that exact executable; a
+        // window whose path could not be read falls back to the file name.
+        if (!string.IsNullOrEmpty(ProcessPath) && !string.IsNullOrEmpty(w.ProcessPath) &&
+            !string.Equals(w.ProcessPath, ProcessPath, StringComparison.OrdinalIgnoreCase))
+            return false;
         if (!string.IsNullOrEmpty(TitleContains) &&
             w.Title.IndexOf(TitleContains, StringComparison.OrdinalIgnoreCase) < 0)
             return false;
         return true;
     }
+
+    /// <summary>True when both rules are for the same executable (same name and path).</summary>
+    public bool SameApp(AppRule other) =>
+        string.Equals(ProcessName, other.ProcessName, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(ProcessPath ?? "", other.ProcessPath ?? "", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Folder name of the executable, to tell same-named apps apart in the UI.</summary>
+    public string FolderName => string.IsNullOrEmpty(ProcessPath)
+        ? "" : Path.GetFileName(Path.GetDirectoryName(ProcessPath) ?? "") ?? "";
 
     /// <summary>Record which monitor this rule targets, capturing every match key.</summary>
     public void SetTargetMonitor(MonitorInfo mon)
@@ -149,7 +171,7 @@ public sealed class Profile
         var kept = new List<AppRule>(Rules.Count);
         foreach (var r in Rules)
         {
-            if (!string.IsNullOrEmpty(r.TitleContains) || seen.Add(r.ProcessName))
+            if (!string.IsNullOrEmpty(r.TitleContains) || seen.Add(r.ProcessName + "|" + r.ProcessPath))
                 kept.Add(r);
         }
         int removed = Rules.Count - kept.Count;
@@ -240,7 +262,8 @@ public sealed class ProfileStore
 
         // One rule per executable, not per window: the profile records where an app
         // belongs, and every instance of it follows that rule on apply.
-        foreach (var group in windows.GroupBy(w => w.ProcessName, StringComparer.OrdinalIgnoreCase))
+        // Grouped by executable path, so same-named apps in different folders stay separate.
+        foreach (var group in windows.GroupBy(w => (w.ProcessPath.Length > 0 ? w.ProcessPath : w.ProcessName).ToLowerInvariant()))
         {
             // Use the restore rectangle so minimized/maximized windows capture the
             // position they will actually occupy once restored.
@@ -264,6 +287,7 @@ public sealed class ProfileStore
             var rule = new AppRule
             {
                 ProcessName = rep.Window.ProcessName,
+                ProcessPath = rep.Window.ProcessPath.Length > 0 ? rep.Window.ProcessPath : null,
                 TitleContains = null,
                 DisplayTitle = rep.Window.Title,
                 RelativeX = rep.Rect.Left - rep.Mon.Bounds.Left,
@@ -302,9 +326,7 @@ public sealed class ProfileStore
 
         foreach (var rule in captured.Rules)
         {
-            int at = merged.Rules.FindIndex(r =>
-                string.IsNullOrEmpty(r.TitleContains) &&
-                r.ProcessName.Equals(rule.ProcessName, StringComparison.OrdinalIgnoreCase));
+            int at = FindGeneralRule(merged.Rules, rule);
 
             if (at < 0)
             {
@@ -318,6 +340,20 @@ public sealed class ProfileStore
             merged.Rules[at] = rule;
         }
         return merged;
+    }
+
+    /// <summary>
+    /// Index of the general (not title-narrowed) rule a captured rule replaces: the one for
+    /// the same executable, else a rule from an earlier version that knows only the file
+    /// name. -1 when it is a new app.
+    /// </summary>
+    public static int FindGeneralRule(List<AppRule> rules, AppRule captured)
+    {
+        int exact = rules.FindIndex(r => string.IsNullOrEmpty(r.TitleContains) && r.SameApp(captured));
+        if (exact >= 0) return exact;
+        return rules.FindIndex(r => string.IsNullOrEmpty(r.TitleContains) &&
+                                    string.IsNullOrEmpty(r.ProcessPath) &&
+                                    r.ProcessName.Equals(captured.ProcessName, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -342,6 +378,8 @@ public sealed class ProfileStore
         var ordered = profile.Rules
             .Where(r => r.Enabled)
             .OrderBy(r => string.IsNullOrEmpty(r.TitleContains) ? 1 : 0)
+            // Rules tied to one executable path claim their windows before name-only ones.
+            .ThenBy(r => string.IsNullOrEmpty(r.ProcessPath) ? 1 : 0)
             .ToList();
 
         foreach (var rule in ordered)
@@ -508,9 +546,14 @@ public sealed class ProfileStore
         var map = new Dictionary<string, AppRule>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in p.Rules)
         {
+            // The folder is only shown when several rules share a file name.
+            string name = r.FolderName.Length > 0 &&
+                          p.Rules.Count(o => o.ProcessName.Equals(r.ProcessName, StringComparison.OrdinalIgnoreCase)) > 1
+                ? $"{r.ProcessName} ({r.FolderName})"
+                : r.ProcessName;
             string key = string.IsNullOrEmpty(r.TitleContains)
-                ? r.ProcessName
-                : $"{r.ProcessName} [{r.TitleContains}]";
+                ? name
+                : $"{name} [{r.TitleContains}]";
             map[key] = r;
         }
         return map;

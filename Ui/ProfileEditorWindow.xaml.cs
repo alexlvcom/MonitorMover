@@ -264,7 +264,7 @@ public partial class ProfileEditorWindow : ThemedWindow
         public AppRule Rule { get; }
         public IReadOnlyList<string> MonitorOptions { get; }
         public IReadOnlyList<string> StateOptions => States;
-        public string Process => Rule.ProcessName;
+        public string Process => Rule.FolderName.Length > 0 ? $"{Rule.ProcessName} ({Rule.FolderName})" : Rule.ProcessName;
         public string CapturedTitle => Rule.DisplayTitle;
         public string PosSize => $"{Rule.RelativeX},{Rule.RelativeY}  {Rule.Width}x{Rule.Height}";
 
